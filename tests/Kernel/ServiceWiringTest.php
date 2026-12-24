@@ -113,6 +113,7 @@ final class ServiceWiringTest extends KernelTestCase
             $config = (new \ReflectionProperty(Client::class, 'config'))->getValue($client);
 
             self::assertSame('https://criticalmass.in/', (string) $config['base_uri'], $serviceId);
+            self::assertTrue($config['verify'], $serviceId);
         }
     }
 

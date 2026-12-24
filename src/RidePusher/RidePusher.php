@@ -8,13 +8,14 @@ use Symfony\Component\Serializer\SerializerInterface;
 
 class RidePusher implements RidePusherInterface
 {
+    private const string TOKEN_HEADER = 'X-Criticalmass-Token';
+
     protected Client $client;
 
-    public function __construct(protected SerializerInterface $serializer, string $criticalmassHostname)
+    public function __construct(protected SerializerInterface $serializer, string $criticalmassHostname, private readonly string $criticalmassToken = '')
     {
         $this->client = new Client([
             'base_uri' => $criticalmassHostname,
-            'verify' => false,
         ]);
     }
 
@@ -25,6 +26,7 @@ class RidePusher implements RidePusherInterface
         $apiUrl = sprintf('/api/%s/%s', $citySlug, $ride->getSlug());
 
         $this->client->post($apiUrl, [
+            'headers' => $this->authenticationHeaders(),
             'body' => $this->serializer->serialize($ride, 'json'),
         ]);
 
@@ -38,9 +40,16 @@ class RidePusher implements RidePusherInterface
         $apiUrl = sprintf('/api/%s/%s', $citySlug, $ride->getSlug());
 
         $this->client->put($apiUrl, [
+            'headers' => $this->authenticationHeaders(),
             'body' => $this->serializer->serialize($ride, 'json'),
         ]);
 
         return $this;
+    }
+
+    /** @return array<string, string> */
+    private function authenticationHeaders(): array
+    {
+        return '' === $this->criticalmassToken ? [] : [self::TOKEN_HEADER => $this->criticalmassToken];
     }
 }
