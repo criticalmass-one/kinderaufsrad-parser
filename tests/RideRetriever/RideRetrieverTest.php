@@ -7,8 +7,10 @@ use App\RideRetriever\RideRetriever;
 use App\Tests\Double\GuzzleMockTrait;
 use App\Tests\Fixture\Fixtures;
 use Carbon\Carbon;
+use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Exception\ServerException;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -56,6 +58,31 @@ final class RideRetrieverTest extends TestCase
         $retriever = $this->retriever([new Response(404, [], '{"error":"not found"}')]);
 
         self::assertNull($retriever->fetchBySlugs('berlin', 'nope'));
+    }
+
+    /** @return iterable<string, array{int}> */
+    public static function refusedStatusCodes(): iterable
+    {
+        yield 'no token' => [401];
+        yield 'token without permission' => [403];
+        yield 'rate limit' => [429];
+        yield 'redirect' => [301];
+    }
+
+    #[Test]
+    #[DataProvider('refusedStatusCodes')]
+    public function refusedReadIsNotAMissingRide(int $status): void
+    {
+        $retriever = $this->retriever([new Response($status, ['Location' => 'https://elsewhere.test/'])]);
+
+        try {
+            $retriever->doesRideExist(Fixtures::ride());
+            self::fail('Expected an exception');
+        } catch (BadResponseException $exception) {
+            self::assertSame($status, $exception->getResponse()->getStatusCode());
+        }
+
+        self::assertCount(1, $this->sentRequests());
     }
 
     #[Test]

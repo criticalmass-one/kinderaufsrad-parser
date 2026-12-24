@@ -2,6 +2,7 @@
 
 namespace App\RideRetriever;
 
+use App\Http\CriticalmassClientFactory;
 use App\Model\Ride;
 use App\Serializer\Denormalizer\CarbonDenormalizer;
 use App\Serializer\Denormalizer\CityDenormalizer;
@@ -20,11 +21,9 @@ class RideRetriever implements RideRetrieverInterface
     protected Client $client;
     protected SerializerInterface $serializer;
 
-    public function __construct(string $criticalmassHostname)
+    public function __construct(string $criticalmassHostname, #[\SensitiveParameter] string $criticalmassToken = '')
     {
-        $this->client = new Client([
-            'base_uri' => $criticalmassHostname,
-        ]);
+        $this->client = CriticalmassClientFactory::create($criticalmassHostname, $criticalmassToken);
 
         $normalizers = [
             new RideDenormalizer(new CityDenormalizer()),
@@ -69,7 +68,12 @@ class RideRetriever implements RideRetrieverInterface
     {
         try {
             $response = $this->client->get(sprintf('/api/%s/%s', $citySlug, $rideIdentifier));
-        } catch (ClientException) {
+        } catch (ClientException $exception) {
+            // Only a 404 means the ride does not exist; a refused read must not look like that.
+            if ($exception->getResponse()->getStatusCode() !== 404) {
+                throw $exception;
+            }
+
             return null;
         }
 

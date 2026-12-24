@@ -2,6 +2,7 @@
 
 namespace App\Tests\Kernel;
 
+use App\CityFetcher\CachedCityFetcher;
 use App\CityFetcher\CityFetcher;
 use App\CityFetcher\CityFetcherInterface;
 use App\Command\ParseCommand;
@@ -114,6 +115,37 @@ final class ServiceWiringTest extends KernelTestCase
 
             self::assertSame('https://criticalmass.in/', (string) $config['base_uri'], $serviceId);
             self::assertTrue($config['verify'], $serviceId);
+        }
+    }
+
+    #[Test]
+    public function everyClientSendsTheConfiguredTokenAndFollowsNoRedirect(): void
+    {
+        $previous = $_ENV['CRITICALMASS_API_TOKEN'] ?? null;
+        $previousServer = $_SERVER['CRITICALMASS_API_TOKEN'] ?? null;
+        $_ENV['CRITICALMASS_API_TOKEN'] = $_SERVER['CRITICALMASS_API_TOKEN'] = " test-token\n";
+
+        try {
+            self::bootKernel();
+            $container = self::getContainer();
+
+            [$services] = self::capturingDeprecations(static fn(): array => [
+                $container->get(RidePusherInterface::class),
+                $container->get(RideRetrieverInterface::class),
+                $container->get(CityFetcherInterface::class),
+                new CachedCityFetcher('https://cm.test/', 'test-token'),
+            ]);
+        } finally {
+            $_ENV['CRITICALMASS_API_TOKEN'] = $previous;
+            $_SERVER['CRITICALMASS_API_TOKEN'] = $previousServer;
+        }
+
+        foreach ($services as $service) {
+            $client = (new \ReflectionProperty($service, 'client'))->getValue($service);
+            $config = (new \ReflectionProperty(Client::class, 'config'))->getValue($client);
+
+            self::assertSame('test-token', $config['headers']['X-Criticalmass-Token'] ?? null, $service::class);
+            self::assertFalse($config['allow_redirects'], $service::class);
         }
     }
 

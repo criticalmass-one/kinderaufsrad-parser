@@ -2,6 +2,7 @@
 
 namespace App\CityFetcher;
 
+use App\Http\CriticalmassClientFactory;
 use App\Model\City;
 use App\Model\Ride;
 use App\Serializer\Denormalizer\CityDenormalizer;
@@ -18,11 +19,9 @@ class CityFetcher implements CityFetcherInterface
     protected Client $client;
     protected SerializerInterface $serializer;
 
-    public function __construct(string $criticalmassHostname)
+    public function __construct(string $criticalmassHostname, #[\SensitiveParameter] string $criticalmassToken = '')
     {
-        $this->client = new Client([
-            'base_uri' => $criticalmassHostname,
-        ]);
+        $this->client = CriticalmassClientFactory::create($criticalmassHostname, $criticalmassToken);
 
         $normalizers = [
             new CityDenormalizer(),
@@ -70,23 +69,9 @@ class CityFetcher implements CityFetcherInterface
             'name' => $name,
         ];
 
-        try {
+        $response = $this->client->get(sprintf('/api/city?%s', http_build_query($query)));
 
-            $queryUrl = sprintf('/api/city?%s', http_build_query($query));
-
-            $response = $this->client->get($queryUrl);
-
-            $rawContent = $response->getBody()->getContents();
-
-            if ($rawContent === '[]') {
-                return null;
-            }
-
-            $cityList = $this->serializer->deserialize($rawContent, 'App\Model\City[]', 'json');
-        } catch (\Exception $exception) {
-            dump($exception);
-            return null;
-        }
+        $cityList = $this->serializer->deserialize($response->getBody()->getContents(), 'App\Model\City[]', 'json');
 
         return array_pop($cityList);
     }

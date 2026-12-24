@@ -31,11 +31,11 @@ final class RidePusherTest extends TestCase
     }
 
     /** @param list<Response|\Throwable> $queue */
-    private function pusher(array $queue, ?SerializerInterface $serializer = null, string $token = ''): RidePusher
+    private function pusher(array $queue, ?SerializerInterface $serializer = null): RidePusher
     {
         $serializer ??= new Serializer([new RideNormalizer()], [new JsonEncoder()]);
 
-        $pusher = new RidePusher($serializer, 'https://cm.test/', $token);
+        $pusher = new RidePusher($serializer, 'https://cm.test/');
         $this->injectClient($pusher, $this->createMockedClient($queue));
 
         return $pusher;
@@ -176,30 +176,6 @@ final class RidePusherTest extends TestCase
         $pusher->putRide(Fixtures::ride()->setSlug(null));
 
         self::assertSame('/api/berlin/', $this->lastRequest()->getUri()->getPath());
-    }
-
-    #[Test]
-    public function configuredTokenIsSentWithEveryWrite(): void
-    {
-        $pusher = $this->pusher([new Response(200), new Response(200)], token: 'test-token');
-
-        $pusher->putRide(Fixtures::ride());
-        $pusher->postRide(Fixtures::ride());
-
-        self::assertCount(2, $this->sentRequests());
-        foreach ($this->sentRequests() as $request) {
-            self::assertSame(['test-token'], $request->getHeader('X-Criticalmass-Token'));
-        }
-    }
-
-    #[Test]
-    public function noTokenHeaderIsSentWithoutToken(): void
-    {
-        $pusher = $this->pusher([new Response(200)]);
-
-        $pusher->putRide(Fixtures::ride());
-
-        self::assertFalse($this->lastRequest()->hasHeader('X-Criticalmass-Token'));
     }
 
     #[Test]
