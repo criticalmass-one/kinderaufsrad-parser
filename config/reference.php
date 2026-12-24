@@ -159,7 +159,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     default_doctrine_dbal_provider?: scalar|Param|null, // Default: "database_connection"
  *     default_pdo_provider?: scalar|Param|null, // Default: null
  *     default_mongodb_provider?: scalar|Param|null, // Default: "mongodb://localhost/app"
- *     pools?: array<string, array{ // Default: []
+ *     pools?: array<array{ // Default: []
  *         adapters?: Param|string|list<scalar|Param|null>,
  *         tags?: scalar|Param|null, // Resolved at compile time // Default: null
  *         public?: bool|Param, // Resolved at compile time // Default: false
@@ -179,10 +179,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     mapping?: array{
  *         paths?: list<scalar|Param|null>,
  *     },
- *     default_context?: array<string, mixed>,
- *     named_serializers?: array<string, array{ // Default: []
+ *     default_context?: array<mixed>,
+ *     named_serializers?: array<array{ // Default: []
  *         name_converter?: scalar|Param|null, // Resolved at compile time
- *         default_context?: array<string, mixed>,
+ *         default_context?: array<mixed>,
  *         include_built_in_normalizers?: bool|Param, // Whether to include the built-in normalizers // Resolved at compile time // Default: true
  *         include_built_in_encoders?: bool|Param, // Whether to include the built-in encoders // Resolved at compile time // Default: true
  *     }>,
@@ -203,21 +203,22 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         parse_html?: bool|Param, // Default: false
  *         localizable_html_attributes?: list<scalar|Param|null>,
  *     },
- *     providers?: array<string, array{ // Default: []
+ *     providers?: array<array{ // Default: []
  *         dsn?: scalar|Param|null,
- *         domains?: array<string, scalar|Param|null>,
+ *         domains?: array<scalar|Param|null>,
  *         locales?: list<scalar|Param|null>,
  *     }>,
- *     globals?: array<string, Param|string|array{ // Default: []
+ *     globals?: array<Param|int|string|array{ // Default: []
  *         value?: mixed,
  *         message?: string|Param,
- *         parameters?: array<string, scalar|Param|null>,
+ *         parameters?: array<scalar|Param|null>,
  *         domain?: string|Param,
+ *         ...<string, mixed>
  *     }>,
  * }
  * @psalm-type TypeInfoConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
- *     aliases?: array<string, scalar|Param|null>,
+ *     aliases?: array<scalar|Param|null>,
  * }
  * @psalm-type PropertyAccessConfig = bool|array{ // Property access configuration
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
@@ -260,7 +261,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             enabled?: scalar|Param|null, // Resolved at compile time // Default: null
  *             token_id?: scalar|Param|null, // Default: null
  *             field_name?: scalar|Param|null, // Default: "_token"
- *             field_attr?: array<string, scalar|Param|null>,
+ *             field_attr?: array<scalar|Param|null>,
  *         },
  *     },
  *     http_cache?: bool|array{ // HTTP cache configuration
@@ -291,7 +292,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     uri_signer?: array{ // URI signer configuration
  *         secret?: Param|string|list<scalar|Param|null>,
- *         expiration?: int|Param, // Default expiration of signed URIs, in seconds. // Default: null
+ *         expiration?: int|Param|null, // Default expiration of signed URIs, in seconds. // Default: null
  *     },
  *     profiler?: bool|array{ // Profiler configuration
  *         enabled?: bool|Param, // Resolved at compile time // Default: false
@@ -300,7 +301,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         only_exceptions?: bool|Param, // Default: false
  *         only_main_requests?: bool|Param, // Default: false
  *         excluded_paths?: Param|string|list<scalar|Param|null>,
- *         excluded_http_codes?: Param|int|string|list<Param|string|list<scalar|Param|null>>,
+ *         excluded_http_codes?: Param|int|string|array<Param|bool|string|list<scalar|Param|null>>,
  *         dsn?: scalar|Param|null, // Resolved at compile time // Default: "file:%kernel.cache_dir%/profiler"
  *         collect_serializer_data?: true|Param, // Deprecated: Setting the "framework.profiler.collect_serializer_data.collect_serializer_data" configuration option is deprecated. It will be removed in version 9.0. // Default: true
  *     },
@@ -350,7 +351,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     request?: bool|array{ // Request configuration
  *         enabled?: bool|Param, // Resolved at compile time // Default: false
- *         formats?: array<string, Param|string|list<scalar|Param|null>>,
+ *         formats?: array<Param|string|list<scalar|Param|null>>,
  *         serializer?: scalar|Param|null, // Service id of the serializer that maps request payloads and query strings to controller arguments with #[MapRequestPayload] and #[MapQueryString], e.g. "serializer.api" for the named serializer "api". // Resolved at compile time // Default: null
  *     },
  *     response?: array{ // Response configuration
@@ -360,7 +361,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         log?: mixed, // Use the application logger instead of the PHP logger for logging PHP errors. // Resolved at compile time // Default: true
  *         throw?: bool|Param|null, // Throw PHP errors as \ErrorException instances. Enabled by default when debug is enabled. // Resolved at compile time // Default: null
  *     },
- *     exceptions?: array<string, array{ // Default: []
+ *     exceptions?: array<array{ // Default: []
  *         log_level?: scalar|Param|null, // The level of log message. Null to let Symfony decide. // Default: null
  *         status_code?: scalar|Param|null, // The status code of the response. Null or 0 to let Symfony decide. // Default: null
  *         log_channel?: scalar|Param|null, // The channel of log message. Null to let Symfony decide. // Resolved at compile time // Default: null

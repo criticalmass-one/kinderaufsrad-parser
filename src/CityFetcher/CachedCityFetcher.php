@@ -11,11 +11,11 @@ class CachedCityFetcher extends CityFetcher
 
     protected FilesystemAdapter $cache;
 
-    public function __construct(string $criticalmassHostname)
+    public function __construct(string $criticalmassHostname, #[\SensitiveParameter] string $criticalmassToken = '')
     {
         $this->cache = new FilesystemAdapter('kidicalmass-city', self::CACHE_TTL);
 
-        parent::__construct($criticalmassHostname);
+        parent::__construct($criticalmassHostname, $criticalmassToken);
     }
 
     public function getCityForName(string $name): ?City

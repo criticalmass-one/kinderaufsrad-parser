@@ -2,14 +2,14 @@
 
 namespace App\Tests\Double;
 
+use App\Http\CriticalmassClientFactory;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use Psr\Http\Message\RequestInterface;
 
 /**
- * Builds a Guzzle client backed by a MockHandler and injects it into services
+ * Builds the criticalmass.in client on top of a MockHandler and injects it into services
  * that construct their own Client (CityFetcher, RidePusher, RideRetriever).
  */
 trait GuzzleMockTrait
@@ -20,18 +20,12 @@ trait GuzzleMockTrait
     private MockHandler $mockHandler;
 
     /** @param list<\Psr\Http\Message\ResponseInterface|\Throwable> $queue */
-    private function createMockedClient(array $queue, string $baseUri = 'https://cm.test/'): Client
+    private function createMockedClient(array $queue, string $token = ''): Client
     {
         $this->httpHistory = [];
         $this->mockHandler = new MockHandler($queue);
 
-        $stack = HandlerStack::create($this->mockHandler);
-        $stack->push(Middleware::history($this->httpHistory));
-
-        return new Client([
-            'handler' => $stack,
-            'base_uri' => $baseUri,
-        ]);
+        return CriticalmassClientFactory::create('https://cm.test/', $token, Middleware::history($this->httpHistory)($this->mockHandler));
     }
 
     private function injectClient(object $service, Client $client): void

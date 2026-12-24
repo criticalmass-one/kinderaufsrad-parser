@@ -2,6 +2,7 @@
 
 namespace App\RidePusher;
 
+use App\Http\CriticalmassClientFactory;
 use App\Model\Ride;
 use GuzzleHttp\Client;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -10,12 +11,9 @@ class RidePusher implements RidePusherInterface
 {
     protected Client $client;
 
-    public function __construct(protected SerializerInterface $serializer, string $criticalmassHostname)
+    public function __construct(protected SerializerInterface $serializer, string $criticalmassHostname, #[\SensitiveParameter] string $criticalmassToken = '')
     {
-        $this->client = new Client([
-            'base_uri' => $criticalmassHostname,
-            'verify' => false,
-        ]);
+        $this->client = CriticalmassClientFactory::create($criticalmassHostname, $criticalmassToken);
     }
 
     public function postRide(Ride $ride): self

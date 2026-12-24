@@ -6,34 +6,19 @@ use App\Model\City;
 use App\Tests\Double\GuzzleMockTrait;
 use App\Tests\Double\TestableCityFetcher;
 use App\Tests\Fixture\Fixtures;
+use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\ServerException;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\VarDumper\VarDumper;
+use Symfony\Component\Serializer\Exception\NotEncodableValueException;
 
 final class CityFetcherTest extends TestCase
 {
     use GuzzleMockTrait;
 
     private const string CITY_LIST_JSON = '[{"id":1,"name":"Berlin","timezone":"Europe/Berlin","latitude":52.52,"longitude":13.405,"main_slug":{"id":9,"slug":"berlin"}},{"id":2,"name":"Potsdam","timezone":"Europe/Berlin","latitude":52.4,"longitude":13.06,"main_slug":{"id":10,"slug":"potsdam"}}]';
-
-    /** @var list<mixed> */
-    private array $dumped = [];
-
-    protected function setUp(): void
-    {
-        // CityFetcher::getCityForName() dump()s caught exceptions; keep test output clean and observable.
-        VarDumper::setHandler(function (mixed $value): void {
-            $this->dumped[] = $value;
-        });
-    }
-
-    protected function tearDown(): void
-    {
-        VarDumper::setHandler(null);
-    }
 
     /** @param list<Response|\Throwable> $queue */
     private function fetcher(array $queue): TestableCityFetcher
@@ -130,26 +115,26 @@ final class CityFetcherTest extends TestCase
         $fetcher = $this->fetcher([new Response(200, [], '[]')]);
 
         self::assertNull($fetcher->getCityForName('Atlantis'));
-        self::assertSame([], $this->dumped);
     }
 
     #[Test]
-    public function cityForNameSwallowsHttpErrorsAndDumpsThem(): void
+    public function cityForNamePropagatesHttpErrors(): void
     {
-        $fetcher = $this->fetcher([new Response(500)]);
+        $fetcher = $this->fetcher([new Response(401)]);
 
-        self::assertNull($fetcher->getCityForName('Berlin'));
-        self::assertCount(1, $this->dumped);
-        self::assertInstanceOf(ServerException::class, $this->dumped[0]);
+        $this->expectException(ClientException::class);
+
+        $fetcher->getCityForName('Berlin');
     }
 
     #[Test]
-    public function cityForNameSwallowsInvalidJson(): void
+    public function cityForNamePropagatesInvalidJson(): void
     {
         $fetcher = $this->fetcher([new Response(200, [], '{not json')]);
 
-        self::assertNull($fetcher->getCityForName('Berlin'));
-        self::assertCount(1, $this->dumped);
+        $this->expectException(NotEncodableValueException::class);
+
+        $fetcher->getCityForName('Berlin');
     }
 
     #[Test]
